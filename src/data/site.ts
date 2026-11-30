@@ -80,11 +80,11 @@ export const prenotazioni = {
 
 /**
  * Orari — dal titolare il 30/11/2026 (messaggio + schermata degli orari su OpenTable): da lunedì
- * a venerdì 12–23, il sabato dalle 16 (niente pranzo), la domenica dal 6 dicembre col brunch.
+ * a venerdì 12–23, il sabato dalle 16 (niente pranzo), la domenica (dal 6 dicembre, la prima dopo la pubblicazione) col brunch.
  * Chiusura del sabato e fasce di aperitivo e cena come nei feriali: da confermare con gli
  * orari precisi che il titolare manda nei prossimi giorni. Le prenotazioni del brunch su
  * OpenTable vanno dalle 12 alle 18. I giorni sono quelli di schema.org: i dati strutturati
- * prendono gli orari del locale; `dal` è il primo giorno di una fascia nuova.
+ * prendono gli orari del locale.
  */
 const LUN_VEN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
 const LUN_SAB = [...LUN_VEN, 'Saturday'] as const;
@@ -92,7 +92,7 @@ export const orari = {
   locale: [
     { giorni: LUN_VEN, apre: '12:00', chiude: '23:00' },
     { giorni: ['Saturday'], apre: '16:00', chiude: '23:00' },
-    { giorni: ['Sunday'], apre: '11:00', chiude: '19:00', dal: '2026-12-06' },
+    { giorni: ['Sunday'], apre: '11:00', chiude: '19:00' },
   ],
   // in ordine di ora
   servizi: [
