@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import MenuContent from '../../components/MenuContent.astro';
+import { menuCapodanno, datiStrutturatiMenu } from '../../data/menu';
+import { brand } from '../../data/site';
+
+const url = new URL(Astro.url.pathname, Astro.site).href;
+---
+<Base title={`Cenone di Capodanno — ${brand.nomeEsteso}`} description="Il cenone di Capodanno di ENEA Roma, giovedì 31 dicembre: antipasti, tagliolini al tartufo, coniglio porchettato, dessert e cotechino e lenticchie a mezzanotte. € 120 a persona, bevande escluse. In Via Boncompagni, vicino a Via Veneto.">
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(datiStrutturatiMenu(menuCapodanno, 'it', url))} />
+  </Fragment>
+  <MenuContent menu={menuCapodanno} variante="capodanno" />
+</Base>

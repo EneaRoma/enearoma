@@ -1,0 +1,14 @@
+---
+import Base from '../../../layouts/Base.astro';
+import MenuContent from '../../../components/MenuContent.astro';
+import { menuCapodanno, datiStrutturatiMenu } from '../../../data/menu';
+import { brand } from '../../../data/site';
+
+const url = new URL(Astro.url.pathname, Astro.site).href;
+---
+<Base title={`New Year’s Eve dinner — ${brand.nomeEsteso}`} description="New Year’s Eve dinner at ENEA Roma, Thursday 31 December: starters, truffle tagliolini, porchetta-style rabbit, dessert and cotechino with lentils at midnight. €120 per person, drinks not included. On Via Boncompagni, near Via Veneto.">
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(datiStrutturatiMenu(menuCapodanno, 'en', url))} />
+  </Fragment>
+  <MenuContent menu={menuCapodanno} variante="capodanno" />
+</Base>

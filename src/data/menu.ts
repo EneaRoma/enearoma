@@ -34,6 +34,8 @@ export interface Piatto {
   readonly gruppo?: { readonly it: string; readonly en: string };
   /** Prodotto congelato, come lo segna il menu stampato: vedi `segni`. */
   readonly segno?: Segno;
+  /** Piatto di un menu a prezzo fisso (Capodanno): si pubblica senza prezzo proprio. */
+  readonly incluso?: boolean;
 }
 
 export interface SezioneMenu {
@@ -47,6 +49,8 @@ export interface Menu {
   /** Nome della carta, se il menu lo dichiara («La Dolce Vita»). */
   readonly stagione?: { readonly it: string; readonly en: string };
   readonly sezioni: readonly SezioneMenu[];
+  /** Menu a prezzo fisso: il prezzo a persona, detto in testa al menu. */
+  readonly prezzoFisso?: number;
   /** Righe in coda al menu (cosa comprende il prezzo, richieste particolari). */
   readonly note?: { readonly it: readonly string[]; readonly en: readonly string[] };
 }
@@ -497,9 +501,45 @@ export const menuPranzo = {
   },
 } as const satisfies Menu;
 
-/** Solo i piatti pubblicabili: quelli con un prezzo comunicato dal titolare. */
-export const pubblicabili = (s: SezioneMenu): ReadonlyArray<Piatto & { readonly prezzo: number }> =>
-  s.piatti.filter((p): p is Piatto & { readonly prezzo: number } => typeof p.prezzo === 'number');
+/**
+ * Il cenone di Capodanno, 31 dicembre 2026: dal PDF del titolare del 30/11, senza il
+ * «Welcome to ENEA» (tolto da lui). Prezzo fisso a persona, bevande escluse.
+ * Allergeni non dichiarati: li dice il personale (nota in fondo alla pagina).
+ */
+const cap = (it: string, en: string, desc?: { it: string; en: string }): Piatto => ({
+  nome: { it, en }, allergeni: [], incluso: true, ...(desc ? { descrizione: desc } : {}),
+});
+export const menuCapodanno = {
+  servizio: { it: 'Cenone di Capodanno', en: 'New Year’s Eve dinner' },
+  prezzoFisso: 120,
+  sezioni: [
+    { id: 'antipasti', titolo: { it: 'Antipasti', en: 'Starters' }, piatti: [
+      cap('Tartare di manzo all’uso toscano', 'Tuscan-style beef tartare', { it: 'La nostra tartare di manzo, preparata secondo la tradizione toscana.', en: 'Our beef tartare, prepared the Tuscan way.' }),
+      cap('Carciofo croccante', 'Crispy artichoke', { it: 'Fonduta di pecorino e guanciale croccante.', en: 'Pecorino fondue and crispy guanciale.' }),
+    ] },
+    { id: 'primo', titolo: { it: 'Primo', en: 'First course' }, piatti: [
+      cap('Tagliolini al tartufo', 'Tagliolini with truffle', { it: 'Tagliolini freschi al burro di malga, Parmigiano Reggiano 36 mesi e tartufo nero.', en: 'Fresh tagliolini with mountain butter, 36-month Parmigiano Reggiano and black truffle.' }),
+    ] },
+    { id: 'secondo', titolo: { it: 'Secondo', en: 'Main course' }, piatti: [
+      cap('Coniglio porchettato', 'Porchetta-style rabbit'),
+    ] },
+    { id: 'dessert', titolo: { it: 'Dessert', en: 'Dessert' }, piatti: [
+      cap('Cioccolato e caramello', 'Chocolate and caramel', { it: 'Cioccolato fondente, cuore al caramello salato, nocciola e gelato alla vaniglia.', en: 'Dark chocolate, salted caramel centre, hazelnut and vanilla ice cream.' }),
+    ] },
+    { id: 'mezzanotte', titolo: { it: 'Midnight celebration', en: 'Midnight celebration' }, piatti: [
+      cap('Cotechino e lenticchie della tradizione', 'Traditional cotechino and lentils'),
+      cap('Panettone e brindisi di mezzanotte', 'Panettone and a midnight toast'),
+    ] },
+  ],
+  note: {
+    it: ['Bevande escluse.'],
+    en: ['Drinks not included.'],
+  },
+} as const satisfies Menu;
+
+/** Solo i piatti pubblicabili: quelli con un prezzo comunicato dal titolare o compresi in un menu a prezzo fisso. */
+export const pubblicabili = (s: SezioneMenu): readonly Piatto[] =>
+  s.piatti.filter((p) => typeof p.prezzo === 'number' || p.incluso);
 
 /** Dati strutturati schema.org/Menu: sezioni, piatti e prezzi come li legge Google. */
 export const datiStrutturatiMenu = (menu: Menu, locale: 'it' | 'en', url: string) => ({
@@ -509,11 +549,13 @@ export const datiStrutturatiMenu = (menu: Menu, locale: 'it' | 'en', url: string
   name: [menu.servizio[locale], menu.stagione?.[locale]].filter(Boolean).join(' — '),
   inLanguage: locale,
   url,
+  ...(menu.prezzoFisso ? { description: locale === 'en' ? `€${menu.prezzoFisso} per person, drinks not included` : `€ ${menu.prezzoFisso} a persona, bevande escluse` } : {}),
   hasMenuSection: menu.sezioni.map((s) => ({
     '@type': 'MenuSection',
     name: s.titolo[locale],
     hasMenuItem: pubblicabili(s).map((p) => {
       const descrizione = locale === 'it' ? p.descrizione?.it : p.descrizione?.en;
+      if (p.prezzo === undefined) return { '@type': 'MenuItem', name: p.nome[locale], ...(descrizione ? { description: descrizione } : {}) };
       const prezzo = Number.isInteger(p.prezzo) ? String(p.prezzo) : p.prezzo.toFixed(2);
       return {
         '@type': 'MenuItem',

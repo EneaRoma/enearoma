@@ -12,14 +12,16 @@ import { allergeni, pubblicabili, segni, type Menu, type Segno } from '../data/m
 import { altraLingua, arcoGiorni, orari, type Locale } from '../data/site';
 import Freccia from './Freccia.astro';
 
-interface Props { menu: Menu; variante: 'carta' | 'pranzo' | 'aperitivo' | 'cocktail' | 'vini' }
+interface Props { menu: Menu; variante: 'carta' | 'pranzo' | 'aperitivo' | 'cocktail' | 'vini' | 'capodanno' }
 const { menu, variante } = Astro.props;
 const locale = (Astro.currentLocale ?? 'it') as Locale;
 const base = locale === 'en' ? '/en' : '';
 
 // pranzo e aperitivo dicono giorni e ore in testa al menu
-const [pranzo, aperitivo] = orari.servizi;
-const quando = (f: typeof pranzo | typeof aperitivo) => locale === 'en'
+const servizio = (id: string) => orari.servizi.find((f) => f.id === id) ?? orari.servizi[0];
+const pranzo = servizio('pranzo');
+const aperitivo = servizio('aperitivo');
+const quando = (f: (typeof orari.servizi)[number]) => locale === 'en'
   ? `${arcoGiorni(f.giorni, locale, 'frase')}, ${f.apre} to ${f.chiude}`
   : `${arcoGiorni(f.giorni, locale, 'frase')}, dalle ${f.apre} alle ${f.chiude}`;
 
@@ -39,6 +41,10 @@ const T = {
   vini: {
     it: { titolo: 'La carta dei vini', intro: 'Bollicine, bianchi, rosati e rossi, regione per regione: l’Italia da nord a sud, con lo Champagne e qualche etichetta d’oltralpe. Per ogni vino il produttore, le uve e la gradazione. I prezzi sono in euro, a bottiglia.' },
     en: { titolo: 'The wine list', intro: 'Sparkling, white, rosé and red, region by region: Italy from north to south, with Champagne and a few labels from across the Alps. For each wine, the producer, the grapes and the alcohol content. Prices in euro, per bottle.' },
+  },
+  capodanno: {
+    it: { titolo: 'Il cenone di Capodanno', intro: `Giovedì 31 dicembre, per salutare l’anno a tavola e brindare a mezzanotte. Menu a € ${menu.prezzoFisso ?? ''} a persona, bevande escluse. Per allergie o intolleranze avvisate il personale di sala al momento della prenotazione.` },
+    en: { titolo: 'New Year’s Eve dinner', intro: `Thursday 31 December: see the year out at the table and toast at midnight. Set menu at €${menu.prezzoFisso ?? ''} per person, drinks not included. Please tell us about any allergies or intolerances when you book.` },
   },
   cocktail: {
     it: { titolo: 'I cocktail', intro: 'I signature del bar, i grandi classici della miscelazione e due drink senza alcol. I prezzi sono in euro; i numeri accanto ai drink indicano gli allergeni contenuti. Per eventuali allergie o intolleranze, avvisate il personale di sala.' },
@@ -66,6 +72,7 @@ const L = locale === 'en'
       indice: 'Menu sections',
       allergeniTitolo: 'Allergens',
       allergeniNota: 'Allergen numbering follows EU Regulation 1169/2011. Our staff will gladly help with any question about ingredients and allergens.',
+      allergeniChiedi: 'Our staff will gladly tell you the ingredients and allergens of every dish: please inform them of any allergies or intolerances.',
       allergeniGiorno: 'The dishes of the day change: please inform our staff of any allergies or intolerances, and they will tell you the ingredients and allergens.',
       variabili: 'allergens: ask our staff',
       contiene: 'Contains',
@@ -77,6 +84,7 @@ const L = locale === 'en'
       indice: 'Sezioni del menu',
       allergeniTitolo: 'Allergeni',
       allergeniNota: 'La numerazione degli allergeni segue il Regolamento UE 1169/2011. Per qualsiasi informazione su ingredienti e allergeni il personale di sala è a disposizione.',
+      allergeniChiedi: 'Il personale di sala vi indicherà ingredienti e allergeni di ogni piatto: avvisatelo di eventuali allergie o intolleranze.',
       allergeniGiorno: 'I piatti del giorno cambiano: per eventuali allergie o intolleranze avvisate il personale di sala, che vi indicherà ingredienti e allergeni.',
       variabili: 'allergeni: chiedere al personale',
       contiene: 'Contiene',
@@ -87,7 +95,7 @@ const L = locale === 'en'
 const nomeMenu = locale === 'en'
   ? { carta: 'The à la carte menu', pranzo: 'The business lunch', aperitivo: 'The aperitivo menu', cocktail: 'The cocktail list', vini: 'The wine list' }
   : { carta: 'Il menu à la carte', pranzo: 'Il business lunch', aperitivo: 'Il menu dell’aperitivo', cocktail: 'La carta dei cocktail', vini: 'La carta dei vini' };
-const altri = menuDisponibili.filter((m) => m.id !== variante);
+const altri = menuDisponibili.filter((m) => m.id !== variante && (variante !== 'capodanno' || m.id === 'carta' || m.id === 'vini'));
 const R = locale === 'en'
   ? { titolo: 'Continue', dove: 'Visit us and book' }
   : { titolo: 'Continua', dove: 'Dove siamo e prenotazioni' };
@@ -161,9 +169,11 @@ const segniUsati = (Object.keys(segni) as Segno[]).filter((k) => usati.has(k));
                     </span>
                     {descrizione && <span class="piatto__descrizione">{descrizione}</span>}
                   </div>
-                  <span class="piatto__prezzo">
-                    {p.prezzoDa && <span class="piatto__da">{da} </span>}<span class="piatto__valuta">{L.valuta}</span>{cifra(p.prezzo)}
-                  </span>
+                  {p.prezzo !== undefined && (
+                    <span class="piatto__prezzo">
+                      {p.prezzoDa && <span class="piatto__da">{da} </span>}<span class="piatto__valuta">{L.valuta}</span>{cifra(p.prezzo)}
+                    </span>
+                  )}
                 </li>
               </>
             );
@@ -190,7 +200,7 @@ const segniUsati = (Object.keys(segni) as Segno[]).filter((k) => usati.has(k));
           ))}
         </ol>
       )}
-      <p class="allergeni__nota" data-reveal data-ritardo="2">{numerati ? L.allergeniNota : L.allergeniGiorno}</p>
+      <p class="allergeni__nota" data-reveal data-ritardo="2">{numerati ? L.allergeniNota : variante === 'pranzo' ? L.allergeniGiorno : L.allergeniChiedi}</p>
     </section>
 
     <nav class="carta__rimandi" aria-label={R.titolo} data-reveal>

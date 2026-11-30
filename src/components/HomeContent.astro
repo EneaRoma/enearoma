@@ -47,7 +47,7 @@ const L = locale === 'en'
       tBar: 'Or just for a drink',
       pBar: 'The Italian aperitivo, the great classics made properly, our signature cocktails and a wine list built around the kitchen.',
       tDove: `${contatti.via}\u00a0${contatti.civico}, Rome`,
-      vediMenu: 'The à la carte menu', vediPranzo: 'The business lunch', vediAperitivo: 'The aperitivo menu', vediCocktail: 'The cocktail list', vediVini: 'The wine list',
+      vediMenu: 'The à la carte menu', vediPranzo: 'The business lunch', vediAperitivo: 'The aperitivo menu', vediCocktail: 'The cocktail list', vediVini: 'The wine list', vediCapodanno: 'New Year’s Eve dinner',
       indirizzo: 'Address', telefono: 'Phone', orariL: 'Opening hours', serviziL: 'Kitchen & bar', chiuso: 'closed', scrivi: 'Email',
       inArrivo: 'coming soon', indicazioni: 'Open in Google Maps', nuovaScheda: 'opens in a new tab',
       prenotaTitolo: 'Book a table', chiama: 'Call', suWhatsapp: 'WhatsApp', suOpentable: 'Book on OpenTable',
@@ -75,7 +75,7 @@ const L = locale === 'en'
       tBar: 'Anche solo per un drink',
       pBar: "L’aperitivo all’italiana, i grandi classici fatti come si deve, i nostri signature e una carta dei vini pensata per la cucina.",
       tDove: `${contatti.via}\u00a0${contatti.civico}, Roma`,
-      vediMenu: 'Il menu à la carte', vediPranzo: 'Il business lunch', vediAperitivo: 'Il menu dell’aperitivo', vediCocktail: 'La carta dei cocktail', vediVini: 'La carta dei vini',
+      vediMenu: 'Il menu à la carte', vediPranzo: 'Il business lunch', vediAperitivo: 'Il menu dell’aperitivo', vediCocktail: 'La carta dei cocktail', vediVini: 'La carta dei vini', vediCapodanno: 'Il cenone di Capodanno',
       indirizzo: 'Indirizzo', telefono: 'Telefono', orariL: 'Orari', serviziL: 'Cucina e bar', chiuso: 'chiuso', scrivi: 'Email',
       inArrivo: 'in arrivo', indicazioni: 'Apri in Google Maps', nuovaScheda: 'si apre in una nuova scheda',
       prenotaTitolo: 'Prenota un tavolo', chiama: 'Chiama', suWhatsapp: 'WhatsApp', suOpentable: 'Prenota su OpenTable',
@@ -96,7 +96,7 @@ const dato = (v: string) => (v === ATTESA ? L.inArrivo : v);
 const citta = locale === 'en' ? 'Rome' : contatti.citta;
 const indirizzo = `${contatti.via}\u00a0${contatti.civico}, ${contatti.cap}\u00a0${citta}`;
 
-// Due blocchi di orari: i giorni di apertura, poi pranzo, aperitivo e cena in ordine di ora.
+// Due blocchi di orari: i giorni di apertura, poi i servizi (pranzo, brunch, aperitivo, cena) in ordine di ora.
 // I giorni di un servizio si dicono solo se non sono quelli di apertura.
 const ore = (f: { apre: string; chiude: string }) => `${f.apre}–${f.chiude}`;
 const aperto: readonly string[] = orari.locale.flatMap((f) => f.giorni);
@@ -107,7 +107,7 @@ const blocchiOrari: { area: string; titolo: string; righe: { quando: string; gio
     titolo: L.orariL,
     righe: [
       ...orari.locale.map((f) => ({ quando: arcoGiorni(f.giorni, locale, 'riga'), ore: ore(f) })),
-      { quando: arcoGiorni(orari.chiuso, locale, 'riga'), ore: L.chiuso, chiuso: true },
+      ...(orari.chiuso.length > 0 ? [{ quando: arcoGiorni(orari.chiuso as [typeof orari.chiuso[number], ...typeof orari.chiuso], locale, 'riga'), ore: L.chiuso, chiuso: true }] : []),
     ],
   },
   {
@@ -188,6 +188,7 @@ const azioni = [
       <div class="portata__rimandi">
         <a class="rimando" href={locale === 'en' ? '/en/menu/' : '/menu/'} data-reveal data-ritardo="3">{L.vediMenu} <Freccia /></a>
         <a class="rimando" href={locale === 'en' ? '/en/menu/lunch/' : '/menu/pranzo/'} data-reveal data-ritardo="3">{L.vediPranzo} <Freccia /></a>
+        <a class="rimando" href={locale === 'en' ? '/en/menu/new-years-eve/' : '/menu/capodanno/'} data-reveal data-ritardo="3">{L.vediCapodanno} <Freccia /></a>
       </div>
     </article>
 

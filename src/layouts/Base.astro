@@ -138,7 +138,7 @@ const datiStrutturati = {
 
       closes: f.chiude,
 
-      validFrom: dataApertura,
+      validFrom: 'dal' in f ? f.dal : dataApertura,
 
     })),
 

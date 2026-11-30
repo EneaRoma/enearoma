@@ -79,24 +79,32 @@ export const prenotazioni = {
 } as const;
 
 /**
- * Orari — confermati dal titolare il 05/10/2026: dal lunedì al sabato sempre gli stessi (il
- * sabato dalle 16 sul profilo Google era un errore), la domenica chiuso. Il locale è aperto di
- * fila; la cucina ha due fasce (dal suo biglietto da visita) e l'aperitivo sta in mezzo.
- * I giorni sono quelli di schema.org: i dati strutturati prendono gli orari del locale.
+ * Orari — dal titolare il 30/11/2026 (messaggio + schermata degli orari su OpenTable): da lunedì
+ * a venerdì 12–23, il sabato dalle 16 (niente pranzo), la domenica dal 6 dicembre col brunch.
+ * Chiusura del sabato e fasce di aperitivo e cena come nei feriali: da confermare con gli
+ * orari precisi che il titolare manda nei prossimi giorni. Le prenotazioni del brunch su
+ * OpenTable vanno dalle 12 alle 18. I giorni sono quelli di schema.org: i dati strutturati
+ * prendono gli orari del locale; `dal` è il primo giorno di una fascia nuova.
  */
-const LUN_SAB = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const LUN_VEN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
+const LUN_SAB = [...LUN_VEN, 'Saturday'] as const;
 export const orari = {
-  locale: [{ giorni: LUN_SAB, apre: '12:00', chiude: '23:00' }],
-  // in ordine di ora: MenuContent prende il pranzo e l'aperitivo per posizione
-  servizi: [
-    { nome: { it: 'Pranzo', en: 'Lunch' }, giorni: LUN_SAB, apre: '12:00', chiude: '15:00' },
-    { nome: { it: 'Aperitivo', en: 'Aperitivo' }, giorni: LUN_SAB, apre: '17:00', chiude: '20:00' },
-    { nome: { it: 'Cena', en: 'Dinner' }, giorni: LUN_SAB, apre: '18:30', chiude: '23:00' },
+  locale: [
+    { giorni: LUN_VEN, apre: '12:00', chiude: '23:00' },
+    { giorni: ['Saturday'], apre: '16:00', chiude: '23:00' },
+    { giorni: ['Sunday'], apre: '11:00', chiude: '19:00', dal: '2026-12-06' },
   ],
-  chiuso: ['Sunday'],
+  // in ordine di ora
+  servizi: [
+    { id: 'pranzo', nome: { it: 'Pranzo', en: 'Lunch' }, giorni: LUN_VEN, apre: '12:00', chiude: '15:00' },
+    { id: 'brunch', nome: { it: 'Brunch', en: 'Brunch' }, giorni: ['Sunday'], apre: '12:00', chiude: '18:00' },
+    { id: 'aperitivo', nome: { it: 'Aperitivo', en: 'Aperitivo' }, giorni: LUN_SAB, apre: '17:00', chiude: '20:00' },
+    { id: 'cena', nome: { it: 'Cena', en: 'Dinner' }, giorni: LUN_SAB, apre: '18:30', chiude: '23:00' },
+  ],
+  chiuso: [] as Giorno[],
 } as const;
 
-type Giorno = (typeof LUN_SAB)[number] | 'Sunday';
+type Giorno = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
 const NOMI_GIORNI: Record<Locale, Record<Giorno, string>> = {
   it: { Monday: 'lunedì', Tuesday: 'martedì', Wednesday: 'mercoledì', Thursday: 'giovedì', Friday: 'venerdì', Saturday: 'sabato', Sunday: 'domenica' },
   en: { Monday: 'Monday', Tuesday: 'Tuesday', Wednesday: 'Wednesday', Thursday: 'Thursday', Friday: 'Friday', Saturday: 'Saturday', Sunday: 'Sunday' },
@@ -119,19 +127,20 @@ export const arcoGiorni = (
 };
 
 /**
- * Il locale è aperto dal 5 ottobre 2026: al posto di «Aperti dal…» la riga dice quando
- * si viene, dagli orari qui sopra («Dal lunedì al sabato, 12:00–23:00»).
+ * La riga «quando si viene»: «Tutti i giorni» se il locale apre sette giorni su sette,
+ * altrimenti l'arco dei giorni di apertura («Dal lunedì al sabato»).
  */
-const [fasciaLocale] = orari.locale;
+const giorniAperti = orari.locale.flatMap((f) => [...f.giorni]) as [Giorno, ...Giorno[]];
 const quandoAperti = (locale: Locale) => {
-  const giorni = arcoGiorni(fasciaLocale.giorni, locale, 'frase');
-  return `${giorni.charAt(0).toUpperCase()}${giorni.slice(1)}, ${fasciaLocale.apre}–${fasciaLocale.chiude}`;
+  if (giorniAperti.length === 7) return locale === 'en' ? 'Open every day' : 'Aperti tutti i giorni';
+  const giorni = arcoGiorni(giorniAperti, locale, 'frase');
+  return `${giorni.charAt(0).toUpperCase()}${giorni.slice(1)}`;
 };
 export const apertura = {
   periodo: { it: quandoAperti('it'), en: quandoAperti('en') },
   dettaglio: {
-    it: 'Vi aspettiamo a pranzo, all’aperitivo e a cena.',
-    en: 'We look forward to seeing you for lunch, aperitivo and dinner.',
+    it: 'Vi aspettiamo a pranzo, all’aperitivo, a cena e la domenica per il brunch.',
+    en: 'We look forward to seeing you for lunch, aperitivo, dinner and Sunday brunch.',
   },
 } as const;
 
@@ -259,12 +268,12 @@ export interface VoceNav {
 export const nav: { readonly it: readonly VoceNav[]; readonly en: readonly VoceNav[] } = {
   it: [
     { href: '/#locale', label: 'Il ristorante' },
-    { href: '/menu/', label: 'Menu', sotto: [{ href: '/menu/', label: 'À la carte' }, { href: '/menu/pranzo/', label: 'Business lunch' }, { href: '/menu/aperitivo/', label: 'Aperitivo' }, { href: '/menu/cocktail/', label: 'Cocktail' }, { href: '/menu/vini/', label: 'Vini' }] },
+    { href: '/menu/', label: 'Menu', sotto: [{ href: '/menu/', label: 'À la carte' }, { href: '/menu/pranzo/', label: 'Business lunch' }, { href: '/menu/aperitivo/', label: 'Aperitivo' }, { href: '/menu/cocktail/', label: 'Cocktail' }, { href: '/menu/vini/', label: 'Vini' }, { href: '/menu/capodanno/', label: 'Capodanno' }] },
     { href: '/#dove', label: 'Dove siamo' },
   ],
   en: [
     { href: '/#locale', label: 'The restaurant' },
-    { href: '/menu/', label: 'Menu', sotto: [{ href: '/menu/', label: 'À la carte' }, { href: '/menu/lunch/', label: 'Business lunch' }, { href: '/menu/aperitivo/', label: 'Aperitivo' }, { href: '/menu/cocktails/', label: 'Cocktails' }, { href: '/menu/wines/', label: 'Wines' }] },
+    { href: '/menu/', label: 'Menu', sotto: [{ href: '/menu/', label: 'À la carte' }, { href: '/menu/lunch/', label: 'Business lunch' }, { href: '/menu/aperitivo/', label: 'Aperitivo' }, { href: '/menu/cocktails/', label: 'Cocktails' }, { href: '/menu/wines/', label: 'Wines' }, { href: '/menu/new-years-eve/', label: 'New Year’s Eve' }] },
     { href: '/#dove', label: 'Visit us' },
   ],
 };
@@ -279,6 +288,7 @@ export const traduzioni: ReadonlyArray<readonly [it: string, en: string]> = [
   ['/menu/aperitivo/', '/en/menu/aperitivo/'],
   ['/menu/cocktail/', '/en/menu/cocktails/'],
   ['/menu/vini/', '/en/menu/wines/'],
+  ['/menu/capodanno/', '/en/menu/new-years-eve/'],
   ['/note-legali/', '/en/note-legali/'],
 ];
 
